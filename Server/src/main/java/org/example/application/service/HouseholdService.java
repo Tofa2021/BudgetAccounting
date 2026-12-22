@@ -3,7 +3,6 @@ package org.example.application.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.domain.dao.*;
-import org.example.domain.exception.LastRoleException;
 import org.example.domain.exception.not_found.HouseholdMemberNotFoundException;
 import org.example.domain.exception.not_found.HouseholdNotFoundException;
 import org.example.domain.exception.not_found.UserNotFoundException;
@@ -151,11 +150,6 @@ public class HouseholdService {
 
         persistenceManager.executeTransaction(() -> {
             householdPermissionChecker.checkRole(id, userId, HouseholdMemberRole.OWNER);
-
-            long ownersCount = householdMemberDAO.countByHouseholdIdAndRole(id, HouseholdMemberRole.OWNER);
-            if (ownersCount == 1) {
-                throw new LastRoleException(id, HouseholdMemberRole.OWNER);
-            }
 
             householdDAO.deleteById(id);
             log.info("Household deleted with id = {}", id);

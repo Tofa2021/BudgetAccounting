@@ -10,6 +10,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import javafx.util.StringConverter;
 import org.example.client.Utils;
 import org.example.client.component.AmountTextField;
@@ -228,7 +229,7 @@ public class OperationView extends BaseView<OperationViewModel> {
     private void setupContextMenu() {
         ContextMenu contextMenu = new ContextMenu();
 
-        MenuItem editItem = new MenuItem("✏ Редактировать");
+        MenuItem editItem = new MenuItem("Редактировать");
         editItem.setOnAction(e -> {
             OperationDTO selected = operationsList.getSelectionModel().getSelectedItem();
             if (selected != null) {
@@ -236,7 +237,7 @@ public class OperationView extends BaseView<OperationViewModel> {
             }
         });
 
-        MenuItem deleteItem = new MenuItem("🗑 Удалить");
+        MenuItem deleteItem = new MenuItem("Удалить");
         deleteItem.setStyle("-fx-text-fill: #d32f2f;");
         deleteItem.setOnAction(e -> {
             OperationDTO selected = operationsList.getSelectionModel().getSelectedItem();
@@ -270,7 +271,8 @@ public class OperationView extends BaseView<OperationViewModel> {
         dialog.setHeaderText("Измените данные операции");
 
         ButtonType saveButton = new ButtonType("Сохранить", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(saveButton, ButtonType.CANCEL);
+        ButtonType cancelButton = new ButtonType("Отмена", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(saveButton, cancelButton);
 
         GridPane form = new GridPane();
         form.setHgap(10);
@@ -284,8 +286,8 @@ public class OperationView extends BaseView<OperationViewModel> {
         amountField.setPromptText("Сумма");
 
         ComboBox<String> typeCombo = new ComboBox<>();
-        typeCombo.getItems().addAll("INCOME", "EXPENSE");
-        typeCombo.setValue(operation.getType());
+        typeCombo.getItems().addAll("Доходы", "Расходы");
+        typeCombo.setValue(operation.getType().equals("INCOME") ? "Доходы" : "Расходы");
 
         TextField categoryField = new TextField(operation.getCategoryName() != null ? operation.getCategoryName() : "");
         categoryField.setPromptText("Категория");
@@ -333,7 +335,7 @@ public class OperationView extends BaseView<OperationViewModel> {
                         return null;
                     }
 
-                    String type = typeCombo.getValue();
+                    String type = typeCombo.getValue().equals("Доходы") ? "INCOME" : "EXPENSE";
                     String category = categoryField.getText().trim();
 
                     LocalDate date = datePicker.getValue();
@@ -351,7 +353,8 @@ public class OperationView extends BaseView<OperationViewModel> {
                             category.isEmpty() ? null : category,
                             type,
                             operation.getCurrency(),
-                            operation.getHouseholdMemberId()
+                            operation.getHouseholdMemberId(),
+                            operation.getAccountName()
                     );
                 } catch (Exception e) {
                     Platform.runLater(() -> showError("Ошибка ввода данных: " + e.getMessage()));
@@ -426,51 +429,75 @@ public class OperationView extends BaseView<OperationViewModel> {
     }
 
     private class OperationCell extends ListCell<OperationDTO> {
-        private final HBox card = new HBox();
-        private final VBox leftContent = new VBox();
-        private final VBox centerContent = new VBox();
-        private final Label typeLabel = new Label();
-        private final Label categoryLabel = new Label();
+        private final HBox container = new HBox();
         private final Label descriptionLabel = new Label();
+        private final Label categoryLabel = new Label();
+        private final Label accountNameLabel = new Label();
+        private final Label userNameLabel = new Label();
         private final Label dateLabel = new Label();
-        private final Label timeLabel = new Label();
         private final Label amountLabel = new Label();
+        private final Button editButton = new Button();
+        private final Button deleteButton = new Button();
+        private final HBox buttonBox = new HBox(5);
+
+        private final Text editIcon = new Text();
+        private final Text deleteIcon = new Text();
 
         public OperationCell() {
-            card.setPadding(new Insets(12, 15, 12, 15));
-            card.setSpacing(15);
-            card.setAlignment(Pos.CENTER_LEFT);
-            card.getStyleClass().add("operation-card");
+            container.setPadding(new Insets(10, 15, 10, 15));
+            container.setSpacing(15);
+            container.setAlignment(Pos.CENTER_LEFT);
+            container.getStyleClass().add("operation-card");
 
-            typeLabel.getStyleClass().add("operation-type");
-            typeLabel.setMinWidth(80);
-            typeLabel.setAlignment(Pos.CENTER);
-
-            categoryLabel.getStyleClass().add("operation-category");
-
-            leftContent.getChildren().addAll(typeLabel, categoryLabel);
-            leftContent.setSpacing(5);
-            leftContent.setAlignment(Pos.CENTER_LEFT);
-            leftContent.setMinWidth(120);
+            container.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(container, Priority.ALWAYS);
 
             descriptionLabel.getStyleClass().add("operation-description");
             descriptionLabel.setWrapText(true);
+            HBox.setHgrow(descriptionLabel, Priority.ALWAYS);
+            descriptionLabel.setMaxWidth(Double.MAX_VALUE);
+            descriptionLabel.setMinWidth(110);
 
-            HBox dateTimeBox = new HBox(10);
+            categoryLabel.getStyleClass().add("operation-category");
+            categoryLabel.setAlignment(Pos.CENTER);
+            categoryLabel.setPrefWidth(100);
+            categoryLabel.setMinWidth(100);
+            categoryLabel.setMaxWidth(100);
+
+            accountNameLabel.getStyleClass().add("operation-account");
+            accountNameLabel.setAlignment(Pos.CENTER);
+            accountNameLabel.setPrefWidth(120);
+            accountNameLabel.setMinWidth(120);
+            accountNameLabel.setMaxWidth(120);
+
+            userNameLabel.getStyleClass().add("operation-user");
+            userNameLabel.setAlignment(Pos.CENTER);
+            userNameLabel.setPrefWidth(120);
+            userNameLabel.setMinWidth(120);
+            userNameLabel.setMaxWidth(120);
+
             dateLabel.getStyleClass().add("operation-date");
-            timeLabel.getStyleClass().add("operation-time");
-            dateTimeBox.getChildren().addAll(dateLabel, timeLabel);
-
-            centerContent.getChildren().addAll(descriptionLabel, dateTimeBox);
-            centerContent.setSpacing(5);
-            centerContent.setAlignment(Pos.CENTER_LEFT);
-            HBox.setHgrow(centerContent, Priority.ALWAYS);
+            dateLabel.setAlignment(Pos.CENTER);
+            dateLabel.setPrefWidth(100);
+            dateLabel.setMinWidth(100);
+            dateLabel.setMaxWidth(100);
 
             amountLabel.getStyleClass().add("operation-amount");
             amountLabel.setAlignment(Pos.CENTER_RIGHT);
+            amountLabel.setPrefWidth(120);
             amountLabel.setMinWidth(120);
+            amountLabel.setMaxWidth(120);
 
-            card.getChildren().addAll(leftContent, centerContent, amountLabel);
+            container.getChildren().addAll(
+                    descriptionLabel,
+                    categoryLabel,
+                    accountNameLabel,
+                    userNameLabel,
+                    dateLabel,
+                    amountLabel
+            );
+
+            setGraphic(container);
         }
 
         @Override
@@ -482,36 +509,38 @@ public class OperationView extends BaseView<OperationViewModel> {
                 return;
             }
 
-            String type = operation.getType();
-            typeLabel.setText(type != null ? type : "");
+            String description = operation.getDescription();
+            descriptionLabel.setText(description != null && !description.isEmpty() ? description : "—");
 
             String category = operation.getCategoryName();
             categoryLabel.setText(category != null ? category : "Без категории");
 
-            String description = operation.getDescription();
-            descriptionLabel.setText(description != null && !description.isEmpty() ? description : "—");
+            String accountName = operation.getAccountName();
+            accountNameLabel.setText(accountName != null ? accountName : "—");
 
             if (operation.getDateTime() != null) {
                 var dateTime = operation.getDateTime().atZone(ZoneId.systemDefault());
                 dateLabel.setText(dateFormatter.format(dateTime));
-                timeLabel.setText(timeFormatter.format(dateTime));
             } else {
                 dateLabel.setText("—");
-                timeLabel.setText("—");
             }
 
-            String formattedAmount = Utils.convertBigDecimalToString(operation.getAmount(), operation.getType(), operation.getCurrency());
+            String formattedAmount = Utils.convertBigDecimalToString(
+                    operation.getAmount(),
+                    operation.getType(),
+                    operation.getCurrency()
+            );
+            amountLabel.setText(formattedAmount);
 
-            if ("INCOME".equals(type)) {
+            if ("INCOME".equals(operation.getType())) {
                 amountLabel.getStyleClass().removeAll("expense", "income");
                 amountLabel.getStyleClass().add("income");
-            } else if ("EXPENSE".equals(type)) {
+            } else if ("EXPENSE".equals(operation.getType())) {
                 amountLabel.getStyleClass().removeAll("expense", "income");
                 amountLabel.getStyleClass().add("expense");
             }
-            amountLabel.setText(formattedAmount);
 
-            setGraphic(card);
+            setGraphic(container);
         }
     }
 }

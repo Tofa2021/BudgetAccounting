@@ -32,7 +32,8 @@ public class DTOMapperImpl implements DTOMapper {
                 operation.getCategory().getName(),
                 operation.getCategory().getType().name(),
                 operation.getAccount().getCurrency(),
-                operation.getAccountMember().getHouseholdMember().getId()
+                operation.getAccountMember().getHouseholdMember().getId(),
+                operation.getAccount().getName()
         );
     }
 

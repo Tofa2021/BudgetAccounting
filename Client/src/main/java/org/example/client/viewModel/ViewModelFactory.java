@@ -43,7 +43,8 @@ public class ViewModelFactory {
     }
 
     public HouseholdViewModel createHouseholdViewModel() {
-        return new HouseholdViewModel(screenLoader, sessionContext, clientAPIFactory.createHouseholdClient());
+        // Обновляем данные домохозяйства в списке
+        return new HouseholdViewModel(screenLoader, sessionContext, clientAPIFactory.createHouseholdClient(), clientAPIFactory.createHouseholdMemberClient(), clientAPIFactory.createUserClient());
     }
 
     public ApplicationViewModel createApplicationViewModel() {

@@ -24,6 +24,7 @@ public class OperationDTO implements DTO, Serializable {
     private String type;
     private Currency currency;
     private Long HouseholdMemberId;
+    private String accountName;
 }
 
 
